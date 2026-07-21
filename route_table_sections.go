@@ -41,10 +41,20 @@ func routeTableAssociationRows(table types.RouteTable, subnetNames map[string]st
 			aws.ToString(association.RouteTableAssociationId),
 			subnetID,
 			nameOrDash(subnetNames[subnetID]),
-			colors.status(string(association.AssociationState.State)),
+			colors.status(routeTableAssociationStateName(association.AssociationState)),
 		})
 	}
 	return rows
+}
+
+// routeTableAssociationStateName reports "-" for the rare case AWS omits
+// AssociationState (e.g. very old associations predating the field) instead
+// of panicking on a nil dereference.
+func routeTableAssociationStateName(state *types.RouteTableAssociationState) string {
+	if state == nil {
+		return "-"
+	}
+	return string(state.State)
 }
 
 func routeTableAssociationScope(association types.RouteTableAssociation) string {
