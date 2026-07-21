@@ -1,4 +1,4 @@
-package main
+package report
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ec2/types"
 )
 
-func printNetworkACLsSection(acls []types.NetworkAcl, subnets []types.Subnet, colors colorizer) {
+func printNetworkACLsSection(acls []types.NetworkAcl, subnets []types.Subnet, colors Colorizer) {
 	section(fmt.Sprintf("Network ACLs (%d)", len(acls)), colors)
 	if len(acls) == 0 {
 		empty()
@@ -46,7 +46,7 @@ func aclAssociationRows(associations []types.NetworkAclAssociation, subnetNames 
 	return rows
 }
 
-func aclEntryRows(entries []types.NetworkAclEntry, colors colorizer) [][]string {
+func aclEntryRows(entries []types.NetworkAclEntry, colors Colorizer) [][]string {
 	rows := make([][]string, 0, len(entries))
 	for _, entry := range entries {
 		rows = append(rows, []string{
@@ -69,7 +69,7 @@ func aclEntryDirection(entry types.NetworkAclEntry) string {
 	return "ingress"
 }
 
-func printSecurityGroupsSection(groups []types.SecurityGroup, colors colorizer) {
+func printSecurityGroupsSection(groups []types.SecurityGroup, colors Colorizer) {
 	section(fmt.Sprintf("Security Groups (%d)", len(groups)), colors)
 	if len(groups) == 0 {
 		empty()
@@ -90,7 +90,7 @@ func printSecurityGroupsSection(groups []types.SecurityGroup, colors colorizer) 
 	fmt.Println()
 }
 
-func printSecurityGroupRules(title string, targetLabel string, permissions []types.IpPermission, colors colorizer) {
+func printSecurityGroupRules(title string, targetLabel string, permissions []types.IpPermission, colors Colorizer) {
 	subsection(title, colors)
 	if len(permissions) == 0 {
 		return

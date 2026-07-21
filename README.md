@@ -9,7 +9,8 @@ network interfaces, instances, flow logs, and cross-VPC connectivity
 ## Building
 
 ```sh
-go build -o describe_vpc .
+go build -o describe_vpc ./cmd/describe_vpc
+# or: make build
 ```
 
 This produces a `describe_vpc` binary in the current directory (it is
@@ -196,15 +197,30 @@ Available sections: `overview`, `tags`, `dhcp-options`, `subnet-layers`,
 ## Development
 
 ```sh
-go build ./...   # compile
-go vet ./...     # static checks
-go test ./...    # unit tests
+go build ./...           # compile
+go vet ./...             # static checks
+go test ./...            # unit tests
+golangci-lint run ./...  # lint (includes gosec)
+# or: make check
 ```
 
-Resource lookups in `describeVPC` (subnets, route tables, gateways, security
-groups, etc.) run concurrently via `golang.org/x/sync/errgroup`, so the
-report's latency is roughly that of the single slowest AWS API call rather
-than the sum of all of them.
+### Layout
+
+```
+cmd/describe_vpc/   Flag parsing and process wiring (main.go, cli.go)
+internal/vpc/        AWS calls and the VPCReport domain model — no rendering
+internal/report/     Everything about turning a VPCReport into terminal output
+```
+
+`internal/vpc` has no dependency on `internal/report`; `internal/report`
+depends on `internal/vpc` for its data types. This keeps "what a VPC looks
+like" separate from "how it's printed" as a real, compiler-enforced
+boundary rather than just a file-naming convention.
+
+Resource lookups in `vpc.DescribeVPC` (subnets, route tables, gateways,
+security groups, etc.) run concurrently via `golang.org/x/sync/errgroup`, so
+the report's latency is roughly that of the single slowest AWS API call
+rather than the sum of all of them.
 
 ## License
 

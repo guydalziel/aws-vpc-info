@@ -1,9 +1,9 @@
-package main
+package report
 
 import "testing"
 
 func TestColorizerDisabled(t *testing.T) {
-	c := colorizer{enabled: false}
+	c := Colorizer{enabled: false}
 	if got := c.bold("text"); got != "text" {
 		t.Errorf("bold() = %q, want %q", got, "text")
 	}
@@ -13,7 +13,7 @@ func TestColorizerDisabled(t *testing.T) {
 }
 
 func TestColorizerEnabled(t *testing.T) {
-	c := colorizer{enabled: true}
+	c := Colorizer{enabled: true}
 	if got, want := c.bold("text"), "\033[1mtext\033[0m"; got != want {
 		t.Errorf("bold() = %q, want %q", got, want)
 	}
@@ -23,7 +23,7 @@ func TestColorizerEnabled(t *testing.T) {
 }
 
 func TestColorizerStatus(t *testing.T) {
-	c := colorizer{enabled: true}
+	c := Colorizer{enabled: true}
 	tests := []struct {
 		status string
 		code   string
@@ -43,7 +43,7 @@ func TestColorizerStatus(t *testing.T) {
 }
 
 func TestColorizerBool(t *testing.T) {
-	c := colorizer{enabled: true}
+	c := Colorizer{enabled: true}
 	if got, want := c.bool("true"), "\033[32mtrue\033[0m"; got != want {
 		t.Errorf("bool(true) = %q, want %q", got, want)
 	}

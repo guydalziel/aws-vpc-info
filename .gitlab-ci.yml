@@ -1,0 +1,45 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - when: never
+
+stages:
+  - validate
+
+default:
+  interruptible: true
+
+variables:
+  GOPATH: "$CI_PROJECT_DIR/.cache/go"
+  GOMODCACHE: "$CI_PROJECT_DIR/.cache/go-mod"
+
+go:
+  stage: validate
+  image: golang:1.25
+  cache:
+    key:
+      files:
+        - go.sum
+    paths:
+      - .cache/go/
+      - .cache/go-mod/
+  script:
+    - gofmt -l . | tee /tmp/gofmt.out
+    - test ! -s /tmp/gofmt.out
+    - go vet ./...
+    - go build ./...
+    - go test ./...
+
+lint:
+  stage: validate
+  image: golangci/golangci-lint:v1.64.8
+  cache:
+    key:
+      files:
+        - go.sum
+    paths:
+      - .cache/go/
+      - .cache/go-mod/
+  script:
+    - golangci-lint run ./...

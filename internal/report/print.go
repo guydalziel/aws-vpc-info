@@ -1,87 +1,93 @@
-package main
+package report
 
 import (
 	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2/types"
+
+	"describe_vpc/internal/vpc"
 )
 
-func printReport(report VPCReport, opts Options, colors colorizer, selected sectionSet) {
-	if selected.has("overview") {
+// PrintReport prints the sections of report selected by selected, in a
+// fixed order (overview first, flow logs last), to stdout.
+func PrintReport(report vpc.Report, colors Colorizer, selected SectionSet) {
+	if selected.Has("overview") {
 		fmt.Println()
 		printOverview(report, colors, false)
 	}
-	if selected.has("tags") {
+	if selected.Has("tags") {
 		printVPCTagsSection(report.VPC.Tags, colors)
 	}
-	if selected.has("dhcp-options") {
+	if selected.Has("dhcp-options") {
 		printDHCPOptionsSection(report.DHCPOptions, colors)
 	}
-	if selected.has("subnet-layers") {
+	if selected.Has("subnet-layers") {
 		printSubnetLayersSection(report, colors)
 	}
-	if selected.has("subnets") {
+	if selected.Has("subnets") {
 		printSubnetsSection(report.Subnets, colors)
 	}
-	if selected.has("route-tables") {
+	if selected.Has("route-tables") {
 		printRouteTablesSection(report.RouteTables, report.Subnets, colors)
 	}
-	if selected.has("gateways") {
+	if selected.Has("gateways") {
 		printGatewaysSection(report, colors)
 	}
-	if selected.has("endpoints") {
+	if selected.Has("endpoints") {
 		printEndpointsSection(report.VPCEndpoints, colors)
 	}
-	if selected.has("network-acls") {
+	if selected.Has("network-acls") {
 		printNetworkACLsSection(report.NetworkACLs, report.Subnets, colors)
 	}
-	if selected.has("security-groups") {
+	if selected.Has("security-groups") {
 		printSecurityGroupsSection(report.SecurityGroups, colors)
 	}
-	if selected.has("network-interfaces") {
+	if selected.Has("network-interfaces") {
 		printNetworkInterfacesSection(report.NetworkInterfaces, colors)
 	}
-	if selected.has("instances") {
+	if selected.Has("instances") {
 		printInstancesSection(report.Instances, colors)
 	}
-	if selected.has("connectivity") {
+	if selected.Has("connectivity") {
 		printConnectivitySection(report, colors)
 	}
-	if selected.has("flow-logs") {
+	if selected.Has("flow-logs") {
 		printFlowLogsSection(report.FlowLogs, colors)
 	}
 }
 
-func printVPCList(vpcs []types.Vpc, opts Options, colors colorizer) {
-	pageHeader("VPCs in "+opts.Region, colors)
+// PrintVPCList prints a table of vpcs found in region, or a hint to run
+// -list-vpcs if there are none.
+func PrintVPCList(vpcs []types.Vpc, region string, colors Colorizer) {
+	pageHeader("VPCs in "+region, colors)
 	if len(vpcs) == 0 {
 		empty()
 		return
 	}
 	rows := make([][]string, 0, len(vpcs))
-	for _, vpc := range vpcs {
+	for _, v := range vpcs {
 		rows = append(rows, []string{
-			aws.ToString(vpc.VpcId),
-			nameOrDash(tagValue(vpc.Tags, "Name")),
-			colors.status(string(vpc.State)),
-			aws.ToString(vpc.CidrBlock),
-			joinIPv6CIDRs(vpc.Ipv6CidrBlockAssociationSet),
-			fmt.Sprint(aws.ToBool(vpc.IsDefault)),
-			string(vpc.InstanceTenancy),
-			aws.ToString(vpc.DhcpOptionsId),
-			aws.ToString(vpc.OwnerId),
-			fmt.Sprint(len(vpc.Tags)),
+			aws.ToString(v.VpcId),
+			nameOrDash(tagValue(v.Tags, "Name")),
+			colors.status(string(v.State)),
+			aws.ToString(v.CidrBlock),
+			joinIPv6CIDRs(v.Ipv6CidrBlockAssociationSet),
+			fmt.Sprint(aws.ToBool(v.IsDefault)),
+			string(v.InstanceTenancy),
+			aws.ToString(v.DhcpOptionsId),
+			aws.ToString(v.OwnerId),
+			fmt.Sprint(len(v.Tags)),
 		})
 	}
 	printTable([]string{"VPC", "Name", "State", "IPv4 CIDR", "IPv6 CIDRs", "Default", "Tenancy", "DHCP Options", "Owner", "Tags"}, rows)
 	fmt.Println()
 	fmt.Println("Describe one:")
-	fmt.Printf("  ./describe_vpc -region %s -vpc-id <vpc-id>\n", opts.Region)
-	fmt.Printf("  ./describe_vpc -region %s -name <Name tag>\n", opts.Region)
+	fmt.Printf("  ./describe_vpc -region %s -vpc-id <vpc-id>\n", region)
+	fmt.Printf("  ./describe_vpc -region %s -name <Name tag>\n", region)
 }
 
-func printOverview(report VPCReport, colors colorizer, showHeader bool) {
+func printOverview(report vpc.Report, colors Colorizer, showHeader bool) {
 	if showHeader {
 		section("Overview", colors)
 	}
@@ -99,6 +105,4 @@ func printOverview(report VPCReport, colors colorizer, showHeader bool) {
 		rows = append(rows, []string{key, colors.bool(report.Attributes[key])})
 	}
 	printRows(rows)
-
-	// fmt.Println()
 }

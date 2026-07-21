@@ -1,4 +1,4 @@
-package main
+package report
 
 import (
 	"testing"
@@ -21,5 +21,24 @@ func TestIsMainRouteTable(t *testing.T) {
 	noAssociations := types.RouteTable{}
 	if isMainRouteTable(noAssociations) {
 		t.Error("expected route table with no associations to not be detected as main")
+	}
+}
+
+func TestRouteTableAssociationStateName(t *testing.T) {
+	tests := []struct {
+		name  string
+		state *types.RouteTableAssociationState
+		want  string
+	}{
+		{"associated", &types.RouteTableAssociationState{State: types.RouteTableAssociationStateCodeAssociated}, "associated"},
+		{"nil state (AWS omits it for very old associations)", nil, "-"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := routeTableAssociationStateName(tt.state); got != tt.want {
+				t.Errorf("routeTableAssociationStateName() = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

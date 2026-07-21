@@ -1,4 +1,4 @@
-package main
+package report
 
 import (
 	"fmt"
@@ -24,13 +24,6 @@ func subnetNamesByID(subnets []types.Subnet) map[string]string {
 		names[aws.ToString(subnet.SubnetId)] = tagValue(subnet.Tags, "Name")
 	}
 	return names
-}
-
-func nameSuffix(name string) string {
-	if name == "" {
-		return ""
-	}
-	return "(" + name + ")"
 }
 
 func nameOrDash(name string) string {
@@ -161,7 +154,7 @@ func routeTargetType(route types.Route) string {
 	}
 }
 
-func attachmentStates(attachments []types.InternetGatewayAttachment, colors colorizer) string {
+func attachmentStates(attachments []types.InternetGatewayAttachment, colors Colorizer) string {
 	values := make([]string, 0, len(attachments))
 	for _, attachment := range attachments {
 		values = append(values, fmt.Sprintf("vpc=%s %s", aws.ToString(attachment.VpcId), colors.status(string(attachment.State))))
@@ -169,7 +162,7 @@ func attachmentStates(attachments []types.InternetGatewayAttachment, colors colo
 	return strings.Join(values, ", ")
 }
 
-func egressOnlyAttachments(attachments []types.InternetGatewayAttachment, colors colorizer) string {
+func egressOnlyAttachments(attachments []types.InternetGatewayAttachment, colors Colorizer) string {
 	return attachmentStates(attachments, colors)
 }
 
@@ -181,7 +174,7 @@ func natAddresses(addresses []types.NatGatewayAddress) string {
 	return strings.Join(values, ", ")
 }
 
-func vpnAttachments(attachments []types.VpcAttachment, colors colorizer) string {
+func vpnAttachments(attachments []types.VpcAttachment, colors Colorizer) string {
 	values := make([]string, 0, len(attachments))
 	for _, attachment := range attachments {
 		values = append(values, fmt.Sprintf("vpc=%s %s", aws.ToString(attachment.VpcId), colors.status(string(attachment.State))))

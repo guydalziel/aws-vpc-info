@@ -1,4 +1,4 @@
-package main
+package report
 
 import (
 	"fmt"
@@ -7,7 +7,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ec2/types"
 )
 
-func printRouteTablesSection(tables []types.RouteTable, subnets []types.Subnet, colors colorizer) {
+func printRouteTablesSection(tables []types.RouteTable, subnets []types.Subnet, colors Colorizer) {
 	section(fmt.Sprintf("Route Tables (%d)", len(tables)), colors)
 	if len(tables) == 0 {
 		empty()
@@ -32,7 +32,18 @@ func printRouteTablesSection(tables []types.RouteTable, subnets []types.Subnet, 
 	fmt.Println()
 }
 
-func routeTableAssociationRows(table types.RouteTable, subnetNames map[string]string, colors colorizer) [][]string {
+// isMainRouteTable reports whether table is the VPC's main (implicit)
+// route table.
+func isMainRouteTable(table types.RouteTable) bool {
+	for _, association := range table.Associations {
+		if aws.ToBool(association.Main) {
+			return true
+		}
+	}
+	return false
+}
+
+func routeTableAssociationRows(table types.RouteTable, subnetNames map[string]string, colors Colorizer) [][]string {
 	rows := make([][]string, 0, len(table.Associations))
 	for _, association := range table.Associations {
 		subnetID := aws.ToString(association.SubnetId)
@@ -64,7 +75,7 @@ func routeTableAssociationScope(association types.RouteTableAssociation) string 
 	return "subnet"
 }
 
-func routeRows(routes []types.Route, colors colorizer) [][]string {
+func routeRows(routes []types.Route, colors Colorizer) [][]string {
 	rows := make([][]string, 0, len(routes))
 	for _, route := range routes {
 		rows = append(rows, []string{

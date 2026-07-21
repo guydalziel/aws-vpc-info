@@ -1,4 +1,4 @@
-package main
+package report
 
 import (
 	"fmt"
@@ -7,9 +7,11 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2/types"
+
+	"describe_vpc/internal/vpc"
 )
 
-func printDHCPOptionsSection(optionSets []types.DhcpOptions, colors colorizer) {
+func printDHCPOptionsSection(optionSets []types.DhcpOptions, colors Colorizer) {
 	section("DHCP Option Sets", colors)
 	if len(optionSets) == 0 {
 		empty()
@@ -22,7 +24,7 @@ func printDHCPOptionsSection(optionSets []types.DhcpOptions, colors colorizer) {
 	printTable([]string{"ID", "Configuration"}, rows)
 }
 
-func printSubnetLayersSection(report VPCReport, colors colorizer) {
+func printSubnetLayersSection(report vpc.Report, colors Colorizer) {
 	section("Subnet Layers", colors)
 	layers := buildSubnetLayers(report.Subnets, report.RouteTables)
 	if len(layers) == 0 {
@@ -59,7 +61,7 @@ func printSubnetLayersSection(report VPCReport, colors colorizer) {
 	}
 }
 
-func printVPCTagsSection(tags []types.Tag, colors colorizer) {
+func printVPCTagsSection(tags []types.Tag, colors Colorizer) {
 	section("VPC Tags", colors)
 	printTagTable(tags)
 }
@@ -75,7 +77,7 @@ func printTagTable(tags []types.Tag) {
 	printIndentedTable([]string{"Key", "Value"}, rows)
 }
 
-func printSubnetsSection(subnets []types.Subnet, colors colorizer) {
+func printSubnetsSection(subnets []types.Subnet, colors Colorizer) {
 	section(fmt.Sprintf("Subnets (%d)", len(subnets)), colors)
 	if len(subnets) == 0 {
 		empty()
@@ -100,7 +102,7 @@ func printSubnetsSection(subnets []types.Subnet, colors colorizer) {
 	fmt.Println()
 }
 
-func printGatewaysSection(report VPCReport, colors colorizer) {
+func printGatewaysSection(report vpc.Report, colors Colorizer) {
 	section("Gateways", colors)
 	if len(report.InternetGateways)+len(report.EgressOnlyGateways)+len(report.NATGateways)+len(report.VPNGateways) == 0 {
 		empty()
@@ -123,7 +125,7 @@ func printGatewaysSection(report VPCReport, colors colorizer) {
 	fmt.Println()
 }
 
-func printEndpointsSection(endpoints []types.VpcEndpoint, colors colorizer) {
+func printEndpointsSection(endpoints []types.VpcEndpoint, colors Colorizer) {
 	section(fmt.Sprintf("VPC Endpoints (%d)", len(endpoints)), colors)
 	if len(endpoints) == 0 {
 		empty()
@@ -146,7 +148,7 @@ func printEndpointsSection(endpoints []types.VpcEndpoint, colors colorizer) {
 	fmt.Println()
 }
 
-func printNetworkInterfacesSection(interfaces []types.NetworkInterface, colors colorizer) {
+func printNetworkInterfacesSection(interfaces []types.NetworkInterface, colors Colorizer) {
 	section(fmt.Sprintf("Network Interfaces (%d)", len(interfaces)), colors)
 	if len(interfaces) == 0 {
 		empty()
@@ -170,7 +172,7 @@ func printNetworkInterfacesSection(interfaces []types.NetworkInterface, colors c
 	fmt.Println()
 }
 
-func printInstancesSection(instances []types.Instance, colors colorizer) {
+func printInstancesSection(instances []types.Instance, colors Colorizer) {
 	section(fmt.Sprintf("Instances (%d)", len(instances)), colors)
 	if len(instances) == 0 {
 		empty()
@@ -182,7 +184,7 @@ func printInstancesSection(instances []types.Instance, colors colorizer) {
 		rows = append(rows, []string{
 			aws.ToString(instance.InstanceId),
 			nameOrDash(name),
-			colors.status(string(instance.State.Name)),
+			colors.status(instanceStateName(instance.State)),
 			string(instance.InstanceType),
 			aws.ToString(instance.SubnetId),
 			aws.ToString(instance.PrivateIpAddress),
@@ -193,7 +195,16 @@ func printInstancesSection(instances []types.Instance, colors colorizer) {
 	fmt.Println()
 }
 
-func printConnectivitySection(report VPCReport, colors colorizer) {
+// instanceStateName reports "-" for the (undocumented, but unguarded-against
+// in the original code) case State is nil, instead of panicking.
+func instanceStateName(state *types.InstanceState) string {
+	if state == nil {
+		return "-"
+	}
+	return string(state.Name)
+}
+
+func printConnectivitySection(report vpc.Report, colors Colorizer) {
 	section("VPC Connectivity", colors)
 	if len(report.VPCPeeringConnections)+len(report.TransitGatewayVPCs) == 0 {
 		empty()
@@ -201,7 +212,7 @@ func printConnectivitySection(report VPCReport, colors colorizer) {
 	}
 	rows := make([][]string, 0, len(report.VPCPeeringConnections)+len(report.TransitGatewayVPCs))
 	for _, connection := range report.VPCPeeringConnections {
-		rows = append(rows, []string{"peering", aws.ToString(connection.VpcPeeringConnectionId), colors.status(string(connection.Status.Code)), aws.ToString(connection.RequesterVpcInfo.VpcId), aws.ToString(connection.AccepterVpcInfo.VpcId), "-"})
+		rows = append(rows, []string{"peering", aws.ToString(connection.VpcPeeringConnectionId), colors.status(peeringStatusCode(connection.Status)), peeringVpcID(connection.RequesterVpcInfo), peeringVpcID(connection.AccepterVpcInfo), "-"})
 	}
 	for _, attachment := range report.TransitGatewayVPCs {
 		rows = append(rows, []string{"tgw", aws.ToString(attachment.TransitGatewayAttachmentId), colors.status(string(attachment.State)), "-", aws.ToString(attachment.TransitGatewayId), strings.Join(attachment.SubnetIds, ", ")})
@@ -210,7 +221,24 @@ func printConnectivitySection(report VPCReport, colors colorizer) {
 	fmt.Println()
 }
 
-func printFlowLogsSection(logs []types.FlowLog, colors colorizer) {
+// peeringStatusCode and peeringVpcID guard against Status/RequesterVpcInfo/
+// AccepterVpcInfo being nil (e.g. a peering connection still in a transient
+// state where AWS hasn't populated one side yet) instead of panicking.
+func peeringStatusCode(status *types.VpcPeeringConnectionStateReason) string {
+	if status == nil {
+		return "-"
+	}
+	return string(status.Code)
+}
+
+func peeringVpcID(info *types.VpcPeeringConnectionVpcInfo) string {
+	if info == nil {
+		return "-"
+	}
+	return aws.ToString(info.VpcId)
+}
+
+func printFlowLogsSection(logs []types.FlowLog, colors Colorizer) {
 	section(fmt.Sprintf("Flow Logs (%d)", len(logs)), colors)
 	if len(logs) == 0 {
 		empty()

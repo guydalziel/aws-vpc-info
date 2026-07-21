@@ -1,4 +1,4 @@
-package main
+package vpc
 
 import (
 	"context"
@@ -10,13 +10,15 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ec2/types"
 )
 
-func listRegionVPCs(ctx context.Context, client *ec2.Client) ([]types.Vpc, error) {
+// ListRegionVPCs returns every VPC in the client's configured region, sorted
+// by Name tag then VPC ID.
+func ListRegionVPCs(ctx context.Context, client *ec2.Client) ([]types.Vpc, error) {
 	var vpcs []types.Vpc
 	paginator := ec2.NewDescribeVpcsPaginator(client, &ec2.DescribeVpcsInput{})
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("list VPCs: %w", err)
 		}
 		vpcs = append(vpcs, out.Vpcs...)
 	}
@@ -34,7 +36,7 @@ func listRegionVPCs(ctx context.Context, client *ec2.Client) ([]types.Vpc, error
 func describeVPCByID(ctx context.Context, client *ec2.Client, vpcID string) ([]types.Vpc, error) {
 	out, err := client.DescribeVpcs(ctx, &ec2.DescribeVpcsInput{VpcIds: []string{vpcID}})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("describe VPC %s: %w", vpcID, err)
 	}
 	return out.Vpcs, nil
 }
@@ -52,7 +54,7 @@ func describeVPCAttributes(ctx context.Context, client *ec2.Client, vpcID string
 			VpcId:     aws.String(vpcID),
 		})
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe VPC attribute %q: %w", label, err)
 		}
 		switch name {
 		case types.VpcAttributeNameEnableDnsSupport:
@@ -74,7 +76,7 @@ func describeDHCPOptions(ctx context.Context, client *ec2.Client, dhcpOptionsID 
 		DhcpOptionsIds: []string{dhcpOptionsID},
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("describe DHCP options %s: %w", dhcpOptionsID, err)
 	}
 	return out.DhcpOptions, nil
 }
@@ -87,7 +89,7 @@ func describeInternetGateways(ctx context.Context, client *ec2.Client, vpcID str
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe internet gateways: %w", err)
 		}
 		gateways = append(gateways, out.InternetGateways...)
 	}
@@ -102,7 +104,7 @@ func describeEgressOnlyGateways(ctx context.Context, client *ec2.Client, vpcID s
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe egress-only internet gateways: %w", err)
 		}
 		gateways = append(gateways, out.EgressOnlyInternetGateways...)
 	}
@@ -117,7 +119,7 @@ func describeNATGateways(ctx context.Context, client *ec2.Client, vpcID string) 
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe NAT gateways: %w", err)
 		}
 		gateways = append(gateways, out.NatGateways...)
 	}
@@ -132,7 +134,7 @@ func describeVPCEndpointsFull(ctx context.Context, client *ec2.Client, vpcID str
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe VPC endpoints: %w", err)
 		}
 		endpoints = append(endpoints, out.VpcEndpoints...)
 	}
@@ -147,7 +149,7 @@ func describeNetworkACLs(ctx context.Context, client *ec2.Client, vpcID string) 
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe network ACLs: %w", err)
 		}
 		acls = append(acls, out.NetworkAcls...)
 	}
@@ -162,7 +164,7 @@ func describeSecurityGroups(ctx context.Context, client *ec2.Client, vpcID strin
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe security groups: %w", err)
 		}
 		groups = append(groups, out.SecurityGroups...)
 	}
@@ -177,7 +179,7 @@ func describeNetworkInterfaces(ctx context.Context, client *ec2.Client, vpcID st
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe network interfaces: %w", err)
 		}
 		interfaces = append(interfaces, out.NetworkInterfaces...)
 	}
@@ -192,7 +194,7 @@ func describeInstances(ctx context.Context, client *ec2.Client, vpcID string) ([
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe instances: %w", err)
 		}
 		for _, reservation := range out.Reservations {
 			instances = append(instances, reservation.Instances...)
@@ -209,7 +211,7 @@ func describeFlowLogs(ctx context.Context, client *ec2.Client, vpcID string) ([]
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe flow logs: %w", err)
 		}
 		logs = append(logs, out.FlowLogs...)
 	}
@@ -225,7 +227,7 @@ func describeVPCPeeringConnections(ctx context.Context, client *ec2.Client, vpcI
 		for paginator.HasMorePages() {
 			out, err := paginator.NextPage(ctx)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("describe VPC peering connections: %w", err)
 			}
 			connections = append(connections, out.VpcPeeringConnections...)
 		}
@@ -241,7 +243,7 @@ func describeTransitGatewayVPCAttachments(ctx context.Context, client *ec2.Clien
 	for paginator.HasMorePages() {
 		out, err := paginator.NextPage(ctx)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("describe transit gateway VPC attachments: %w", err)
 		}
 		attachments = append(attachments, out.TransitGatewayVpcAttachments...)
 	}
@@ -253,7 +255,7 @@ func describeVPNGateways(ctx context.Context, client *ec2.Client, vpcID string) 
 		Filters: []types.Filter{{Name: aws.String("attachment.vpc-id"), Values: []string{vpcID}}},
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("describe VPN gateways: %w", err)
 	}
 	return out.VpnGateways, nil
 }

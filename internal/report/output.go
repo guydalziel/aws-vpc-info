@@ -1,4 +1,6 @@
-package main
+// Package report renders a vpc.Report as human-readable, optionally
+// colorized text. It never calls AWS itself.
+package report
 
 import (
 	"fmt"
@@ -6,13 +8,20 @@ import (
 	"strings"
 )
 
-type colorizer struct {
+// Colorizer wraps text in ANSI color codes when enabled. The zero value is
+// disabled (colors off) — use NewColorizer to construct one explicitly.
+type Colorizer struct {
 	enabled bool
+}
+
+// NewColorizer returns a Colorizer that applies ANSI colors iff enabled.
+func NewColorizer(enabled bool) Colorizer {
+	return Colorizer{enabled: enabled}
 }
 
 var ansiPattern = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 
-func section(title string, colors colorizer) {
+func section(title string, colors Colorizer) {
 	fmt.Println()
 	label := strings.ToUpper(title)
 	fmt.Println(colors.bold(label))
@@ -24,7 +33,7 @@ func empty() {
 	fmt.Println()
 }
 
-func pageHeader(title string, colors colorizer) {
+func pageHeader(title string, colors Colorizer) {
 	width := visibleLen(title) + 4
 	line := strings.Repeat("-", width)
 	fmt.Println(colors.cyan(line))
@@ -33,14 +42,13 @@ func pageHeader(title string, colors colorizer) {
 	fmt.Println()
 }
 
-func subsection(title string, colors colorizer) {
+func subsection(title string, colors Colorizer) {
 	fmt.Println()
 	fmt.Println(colors.bold("  " + title))
-	// fmt.Println(colors.cyan("  " + strings.Repeat("-", visibleLen(title))))
 	fmt.Println()
 }
 
-func resourceHeader(title string, colors colorizer) {
+func resourceHeader(title string, colors Colorizer) {
 	fmt.Println(colors.bold("  " + title))
 	fmt.Println(colors.cyan("  " + strings.Repeat("-", visibleLen(title))))
 	fmt.Println()
@@ -48,7 +56,6 @@ func resourceHeader(title string, colors colorizer) {
 
 func resourceGap() {
 	fmt.Println()
-	// fmt.Println()
 }
 
 func printResourceRows(rows [][]string) {
@@ -139,14 +146,14 @@ func visibleLen(value string) int {
 	return len(ansiPattern.ReplaceAllString(value, ""))
 }
 
-func (c colorizer) bold(text string) string {
+func (c Colorizer) bold(text string) string {
 	if !c.enabled {
 		return text
 	}
 	return "\033[1m" + text + "\033[0m"
 }
 
-func (c colorizer) bool(value string) string {
+func (c Colorizer) bool(value string) string {
 	if strings.EqualFold(value, "true") {
 		return c.green(value)
 	}
@@ -156,7 +163,7 @@ func (c colorizer) bool(value string) string {
 	return value
 }
 
-func (c colorizer) status(value string) string {
+func (c Colorizer) status(value string) string {
 	lower := strings.ToLower(value)
 	switch lower {
 	case "available", "active", "associated", "attached", "in-use", "running", "enabled", "passed", "allow", "accepted", "available-zone":
@@ -170,15 +177,15 @@ func (c colorizer) status(value string) string {
 	}
 }
 
-func (c colorizer) green(text string) string { return c.wrap("32", text) }
+func (c Colorizer) green(text string) string { return c.wrap("32", text) }
 
-func (c colorizer) yellow(text string) string { return c.wrap("33", text) }
+func (c Colorizer) yellow(text string) string { return c.wrap("33", text) }
 
-func (c colorizer) red(text string) string { return c.wrap("31", text) }
+func (c Colorizer) red(text string) string { return c.wrap("31", text) }
 
-func (c colorizer) cyan(text string) string { return c.wrap("36", text) }
+func (c Colorizer) cyan(text string) string { return c.wrap("36", text) }
 
-func (c colorizer) wrap(code string, text string) string {
+func (c Colorizer) wrap(code string, text string) string {
 	if !c.enabled || text == "" {
 		return text
 	}

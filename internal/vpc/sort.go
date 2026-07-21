@@ -1,4 +1,4 @@
-package main
+package vpc
 
 import (
 	"sort"
@@ -6,7 +6,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 )
 
-func sortReport(report *VPCReport) {
+func sortReport(report *Report) {
 	sort.Slice(report.Subnets, func(i, j int) bool {
 		return aws.ToString(report.Subnets[i].SubnetId) < aws.ToString(report.Subnets[j].SubnetId)
 	})

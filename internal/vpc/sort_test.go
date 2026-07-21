@@ -1,4 +1,4 @@
-package main
+package vpc
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 )
 
 func TestSortReport(t *testing.T) {
-	report := VPCReport{
+	report := Report{
 		Subnets: []types.Subnet{
 			{SubnetId: aws.String("subnet-b")},
 			{SubnetId: aws.String("subnet-a")},

@@ -1,11 +1,18 @@
-package main
+package report
 
 import (
 	"fmt"
 	"strings"
 )
 
-type sectionSet map[string]bool
+// SectionSet is which report sections to print, as returned by
+// ParseSectionSelection and consumed by PrintReport.
+type SectionSet map[string]bool
+
+// Has reports whether section id is selected.
+func (s SectionSet) Has(id string) bool {
+	return s[id]
+}
 
 var defaultSectionIDs = []string{
 	"overview",
@@ -66,8 +73,11 @@ var sectionAliases = map[string]string{
 	"flow-logs":          "flow-logs",
 }
 
-func parseSectionSelection(value string) (sectionSet, error) {
-	selected := make(sectionSet)
+// ParseSectionSelection parses a comma-separated -sections flag value (see
+// AllSectionNames for the full list, plus "all" and "default"). An empty
+// value selects the default sections.
+func ParseSectionSelection(value string) (SectionSet, error) {
+	selected := make(SectionSet)
 	if strings.TrimSpace(value) == "" {
 		addSections(selected, defaultSectionIDs)
 		return selected, nil
@@ -99,6 +109,12 @@ func parseSectionSelection(value string) (sectionSet, error) {
 	return selected, nil
 }
 
+// AllSectionNames returns every section name accepted by -sections, for use
+// in flag help text.
+func AllSectionNames() []string {
+	return allSectionIDs
+}
+
 func normalizeSectionName(value string) string {
 	value = strings.ToLower(strings.TrimSpace(value))
 	value = strings.ReplaceAll(value, "_", "-")
@@ -106,12 +122,8 @@ func normalizeSectionName(value string) string {
 	return value
 }
 
-func addSections(selected sectionSet, ids []string) {
+func addSections(selected SectionSet, ids []string) {
 	for _, id := range ids {
 		selected[id] = true
 	}
-}
-
-func (s sectionSet) has(id string) bool {
-	return s[id]
 }

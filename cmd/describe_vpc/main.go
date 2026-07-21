@@ -1,3 +1,6 @@
+// Command describe_vpc prints a detailed report of an AWS VPC and everything
+// attached to it (subnets, route tables, gateways, security groups, and
+// more), or lists the VPCs available in a region.
 package main
 
 import (
@@ -5,6 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+
+	"describe_vpc/internal/report"
+	"describe_vpc/internal/vpc"
 )
 
 func main() {
@@ -24,7 +30,7 @@ func run(args []string) error {
 	if err := opts.validate(); err != nil {
 		return usageErr{err}
 	}
-	sections, err := parseSectionSelection(opts.Sections)
+	sections, err := report.ParseSectionSelection(opts.Sections)
 	if err != nil {
 		return usageErr{err}
 	}
@@ -33,28 +39,28 @@ func run(args []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), opts.Timeout)
 	defer cancel()
 
-	client, err := newEC2Client(ctx, opts)
-	if err != nil {
-		return fmt.Errorf("load AWS configuration: %w", err)
-	}
-
-	colors := colorizer{enabled: !opts.NoColor && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb"}
-
-	if opts.ListVPCs || (opts.VPCID == "" && opts.VPCName == "") {
-		vpcs, err := listRegionVPCs(ctx, client)
-		if err != nil {
-			return err
-		}
-		printVPCList(vpcs, opts, colors)
-		return nil
-	}
-
-	report, err := describeVPC(ctx, client, opts)
+	client, err := vpc.NewClient(ctx, opts.Region, opts.Profile)
 	if err != nil {
 		return err
 	}
 
-	printReport(report, opts, colors, sections)
+	colors := report.NewColorizer(!opts.NoColor && os.Getenv("NO_COLOR") == "" && os.Getenv("TERM") != "dumb")
+
+	if opts.ListVPCs || (opts.VPCID == "" && opts.VPCName == "") {
+		vpcs, err := vpc.ListRegionVPCs(ctx, client)
+		if err != nil {
+			return err
+		}
+		report.PrintVPCList(vpcs, opts.Region, colors)
+		return nil
+	}
+
+	vpcReport, err := vpc.DescribeVPC(ctx, client, opts.VPCID, opts.VPCName)
+	if err != nil {
+		return err
+	}
+
+	report.PrintReport(vpcReport, colors, sections)
 	return nil
 }
 

@@ -4,9 +4,13 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"time"
+
+	"describe_vpc/internal/report"
 )
 
+// Options holds the parsed command-line flags for a single run.
 type Options struct {
 	VPCID    string
 	VPCName  string
@@ -31,7 +35,7 @@ func parseOptions(args []string) (Options, error) {
 	fs.StringVar(&opts.VPCName, "name", "", "VPC Name tag to describe when vpc-id is not provided")
 	fs.StringVar(&opts.Region, "region", opts.Region, "AWS region")
 	fs.StringVar(&opts.Profile, "profile", opts.Profile, "AWS shared config profile")
-	fs.StringVar(&opts.Sections, "sections", "", "comma-separated sections: default, all, overview, tags, dhcp-options, subnet-layers, subnets, route-tables, gateways, endpoints, network-acls, security-groups, network-interfaces, instances, connectivity, flow-logs")
+	fs.StringVar(&opts.Sections, "sections", "", "comma-separated sections: default, all, "+strings.Join(report.AllSectionNames(), ", "))
 	fs.BoolVar(&opts.ListVPCs, "list-vpcs", false, "list VPCs in the selected AWS region")
 	fs.BoolVar(&opts.NoColor, "no-color", false, "disable ANSI colors")
 	fs.DurationVar(&opts.Timeout, "timeout", opts.Timeout, "overall timeout")
