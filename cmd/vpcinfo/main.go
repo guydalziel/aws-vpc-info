@@ -1,4 +1,4 @@
-// Command describe_vpc prints a detailed report of an AWS VPC and everything
+// Command vpcinfo prints a detailed report of an AWS VPC and everything
 // attached to it (subnets, route tables, gateways, security groups, and
 // more), or lists the VPCs available in a region.
 package main
@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"os"
 
-	"describe_vpc/internal/report"
-	"describe_vpc/internal/vpc"
+	"vpcinfo/internal/report"
+	"vpcinfo/internal/vpc"
 )
 
 func main() {

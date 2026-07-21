@@ -1,44 +1,90 @@
-# describe_vpc
+# vpcinfo
 
-A command-line tool that prints a detailed, human-readable report of an AWS
-VPC and everything attached to it: subnets (grouped into public/private/etc.
-layers), route tables, gateways, endpoints, network ACLs, security groups,
-network interfaces, instances, flow logs, and cross-VPC connectivity
-(peering and Transit Gateway attachments).
+CLI tool for printing a detailed report of an AWS VPC and everything attached to it:
+
+- subnets (grouped into public/private/... layers)
+- route tables
+- gateways
+- endpoints
+- network ACLs
+- security groups
+- network interfaces
+- instances
+- flow logs
+- cross-VPC connectivity (peering and Transit Gateway attachments)
+
+This is useful if you need to figure out what exists within a VPC before deleting it.
+
+---
 
 ## Building
 
 ```sh
-go build -o describe_vpc ./cmd/describe_vpc
-# or: make build
+make build
+# runs: `go build -o vpcinfo ./cmd/vpcinfo`
 ```
 
-This produces a `describe_vpc` binary in the current directory (it is
-git-ignored, so it won't be committed).
+This produces a `vpcinfo` binary in the current directory.
 
-## Credentials
+---
 
-The tool uses the standard AWS SDK credential chain (environment variables,
-shared config/credentials files, SSO, EC2/ECS instance roles, etc.) via
-`AWS_PROFILE` / `-profile`. It only calls read-only `ec2:Describe*` actions,
-so a profile with read-only EC2 access is sufficient.
+## Program usage
 
-## Usage
+### Credentials
+
+Uses the standard AWS SDK credential chain (environment variables, shared config/credentials files,
+SSO, EC2/ECS instance roles, etc.) via `AWS_PROFILE` / `-profile`.
+
+The program only calls `ec2:Describe*` actions, so a profile with read-only EC2 access is enough.
+
+### Flags
+
+| Flag         | Description                                                    |
+|--------------|----------------------------------------------------------------|
+| `-region`    | AWS region (defaults to `AWS_REGION`)                          |
+| `-profile`   | AWS shared config profile (defaults to `AWS_PROFILE`)          |
+| `-vpc-id`    | VPC ID to describe                                             |
+| `-name`      | VPC `Name` tag to describe (alternative to `-vpc-id`)          |
+| `-list-vpcs` | List VPCs in the region instead of describing one              |
+| `-sections`  | Comma-separated list of report sections to print (see below)   |
+| `-no-color`  | Disable ANSI colors                                            |
+| `-timeout`   | Overall timeout for AWS API calls (default `2m`)               |
+
+#### Sections
+
+By default the report includes: `overview`, `subnet-layers`, `route-tables`, `gateways`, `endpoints`,
+`network-acls`, `network-interfaces`, `instances`, `connectivity`.
+
+Pass `-sections all` for everything, or a custom comma-separated list, e.g.:
+
+```sh
+./vpcinfo \
+  -region us-east-1 \
+  -vpc-id vpc-0123456789abcdef0 \
+  -sections overview,subnets,security-groups,flow-logs
+```
+
+Available sections: `overview`, `tags`, `dhcp-options`, `subnet-layers`, `subnets`, `route-tables`,
+`gateways`, `endpoints`, `network-acls`, `security-groups`, `network-interfaces`, `instances`,
+`connectivity`, `flow-logs`. Several common aliases are also accepted (e.g. `sgs`, `acls`, `enis`,
+`routes`, `layers`).
+
+### Examples
 
 List the VPCs in a region:
 
 ```sh
-./describe_vpc -region us-east-1 -list-vpcs
+./vpcinfo -region us-east-1 -list-vpcs
 ```
 
 Describe a VPC by ID or by its `Name` tag:
 
 ```sh
-./describe_vpc -region us-east-1 -vpc-id vpc-0123456789abcdef0
-./describe_vpc -region us-east-1 -name my-prod-vpc
+./vpcinfo -region us-east-1 -vpc-id vpc-0123456789abcdef0
+./vpcinfo -region us-east-1 -name my-prod-vpc
 ```
 
-## Example
+### Example output
 
 Default-section output (`-no-color`, for a clean copy-paste here) against a small two-AZ VPC — one public and
 one private subnet per AZ, an internet gateway, a NAT gateway, an S3 gateway endpoint, one security group, and
@@ -162,37 +208,7 @@ VPC CONNECTIVITY
 Real runs also colorize state/status values (green `available`/`running`, etc.) unless `-no-color` is set,
 `NO_COLOR` is in the environment, or the terminal reports `TERM=dumb`.
 
-### Flags
-
-| Flag         | Description                                                          |
-|--------------|-----------------------------------------------------------------------|
-| `-region`    | AWS region (defaults to `AWS_REGION`)                                |
-| `-profile`   | AWS shared config profile (defaults to `AWS_PROFILE`)                |
-| `-vpc-id`    | VPC ID to describe                                                   |
-| `-name`      | VPC `Name` tag to describe (alternative to `-vpc-id`)                |
-| `-list-vpcs` | List VPCs in the region instead of describing one                   |
-| `-sections`  | Comma-separated list of report sections to print (see below)        |
-| `-no-color`  | Disable ANSI colors                                                  |
-| `-timeout`   | Overall timeout for AWS API calls (default `2m`)                    |
-
-### Sections
-
-By default the report includes: `overview`, `subnet-layers`, `route-tables`,
-`gateways`, `endpoints`, `network-acls`, `network-interfaces`, `instances`,
-`connectivity`.
-
-Pass `-sections all` for everything, or a custom comma-separated list, e.g.:
-
-```sh
-./describe_vpc -region us-east-1 -vpc-id vpc-0123456789abcdef0 \
-  -sections overview,subnets,security-groups,flow-logs
-```
-
-Available sections: `overview`, `tags`, `dhcp-options`, `subnet-layers`,
-`subnets`, `route-tables`, `gateways`, `endpoints`, `network-acls`,
-`security-groups`, `network-interfaces`, `instances`, `connectivity`,
-`flow-logs`. Several common aliases are also accepted (e.g. `sgs`, `acls`,
-`enis`, `routes`, `layers`).
+---
 
 ## Development
 
@@ -207,9 +223,9 @@ golangci-lint run ./...  # lint (includes gosec)
 ### Layout
 
 ```
-cmd/describe_vpc/   Flag parsing and process wiring (main.go, cli.go)
-internal/vpc/        AWS calls and the VPCReport domain model — no rendering
-internal/report/     Everything about turning a VPCReport into terminal output
+cmd/vpcinfo/       Flag parsing and process wiring (main.go, cli.go)
+internal/vpc/      AWS calls and the vpc.Report domain model — no rendering
+internal/report/   Everything about turning a vpc.Report into terminal output
 ```
 
 `internal/vpc` has no dependency on `internal/report`; `internal/report`
@@ -221,8 +237,3 @@ Resource lookups in `vpc.DescribeVPC` (subnets, route tables, gateways,
 security groups, etc.) run concurrently via `golang.org/x/sync/errgroup`, so
 the report's latency is roughly that of the single slowest AWS API call
 rather than the sum of all of them.
-
-## License
-
-This project is licensed under the GNU General Public License, version 3 or any later version
-(`GPL-3.0-or-later`). See [LICENSE](LICENSE).

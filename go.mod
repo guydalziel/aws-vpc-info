@@ -1,4 +1,4 @@
-module describe_vpc
+module vpcinfo
 
 go 1.25.0
 

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"describe_vpc/internal/report"
+	"vpcinfo/internal/report"
 )
 
 // Options holds the parsed command-line flags for a single run.
@@ -30,7 +30,7 @@ func parseOptions(args []string) (Options, error) {
 		Timeout: 2 * time.Minute,
 	}
 
-	fs := flag.NewFlagSet("describe_vpc", flag.ContinueOnError)
+	fs := flag.NewFlagSet("vpcinfo", flag.ContinueOnError)
 	fs.StringVar(&opts.VPCID, "vpc-id", "", "VPC ID to describe")
 	fs.StringVar(&opts.VPCName, "name", "", "VPC Name tag to describe when vpc-id is not provided")
 	fs.StringVar(&opts.Region, "region", opts.Region, "AWS region")

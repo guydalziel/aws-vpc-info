@@ -1,5 +1,5 @@
-BINARY := describe_vpc
-CMD    := ./cmd/describe_vpc
+BINARY := vpcinfo
+CMD    := ./cmd/vpcinfo
 
 .PHONY: build
 build:

@@ -6,7 +6,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ec2/types"
 
-	"describe_vpc/internal/vpc"
+	"vpcinfo/internal/vpc"
 )
 
 // PrintReport prints the sections of report selected by selected, in a
@@ -83,8 +83,8 @@ func PrintVPCList(vpcs []types.Vpc, region string, colors Colorizer) {
 	printTable([]string{"VPC", "Name", "State", "IPv4 CIDR", "IPv6 CIDRs", "Default", "Tenancy", "DHCP Options", "Owner", "Tags"}, rows)
 	fmt.Println()
 	fmt.Println("Describe one:")
-	fmt.Printf("  ./describe_vpc -region %s -vpc-id <vpc-id>\n", region)
-	fmt.Printf("  ./describe_vpc -region %s -name <Name tag>\n", region)
+	fmt.Printf("  ./vpcinfo -region %s -vpc-id <vpc-id>\n", region)
+	fmt.Printf("  ./vpcinfo -region %s -name <Name tag>\n", region)
 }
 
 func printOverview(report vpc.Report, colors Colorizer, showHeader bool) {
