@@ -33,7 +33,7 @@ go:
 
 lint:
   stage: validate
-  image: golangci/golangci-lint:v1.64.8
+  image: golang:1.25
   cache:
     key:
       files:
@@ -42,4 +42,10 @@ lint:
       - .cache/go/
       - .cache/go-mod/
   script:
+    # The golangci/golangci-lint Docker image bundles a binary built with
+    # whatever Go was current at release time, which lags behind go.mod's
+    # go directive and makes golangci-lint refuse to run. Building it here
+    # with the same Go toolchain as the `go` job avoids that mismatch.
+    - export PATH="$(go env GOPATH)/bin:$PATH"
+    - go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8
     - golangci-lint run ./...
