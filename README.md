@@ -37,6 +37,130 @@ Describe a VPC by ID or by its `Name` tag:
 ./describe_vpc -region us-east-1 -name my-prod-vpc
 ```
 
+## Example
+
+Default-section output (`-no-color`, for a clean copy-paste here) against a small two-AZ VPC — one public and
+one private subnet per AZ, an internet gateway, a NAT gateway, an S3 gateway endpoint, one security group, and
+one instance. IDs and IPs below are fictional; the shape and formatting are real, produced by the tool's own
+report printer against this fixture.
+
+```
+  VPC ID:                  vpc-0a1b2c3d4e5f6a7b8
+  Name:                    example-prod
+  State:                   available
+  CIDR:                    10.0.0.0/16
+  IPv6 CIDRs:              -
+  Tenancy:                 default
+  Default VPC:             false
+  DHCP options:            dopt-0123456789abcdef0
+  dns hostnames:           true
+  dns support:             true
+  network address usage metrics: false
+
+SUBNET LAYERS
+-------------
+
+  public
+  /24          Subnet                    Name                    AZ          CIDR         State      Route Table            Default Route
+  -----------  ------------------------  ----------------------  ----------  -----------  ---------  ---------------------  ----------------------------------
+  10.0.0.0/24  subnet-0aaa111122223333a  example-prod-public-2a  eu-west-2a  10.0.0.0/24  available  rtb-0123456789abcdef4  0.0.0.0/0 -> igw-0123456789abcdef1
+  10.0.1.0/24  subnet-0bbb222233334444b  example-prod-public-2b  eu-west-2b  10.0.1.0/24  available  rtb-0123456789abcdef4  0.0.0.0/0 -> igw-0123456789abcdef1
+
+  private
+  /24           Subnet                    Name                     AZ          CIDR          State      Route Table            Default Route
+  ------------  ------------------------  -----------------------  ----------  ------------  ---------  ---------------------  ----------------------------------
+  10.0.20.0/24  subnet-0ccc333344445555c  example-prod-private-2a  eu-west-2a  10.0.20.0/24  available  rtb-0123456789abcdef5  0.0.0.0/0 -> nat-0123456789abcdef2
+  10.0.21.0/24  subnet-0ddd444455556666d  example-prod-private-2b  eu-west-2b  10.0.21.0/24  available  rtb-0123456789abcdef5  0.0.0.0/0 -> nat-0123456789abcdef2
+
+
+ROUTE TABLES (2)
+----------------
+
+  rtb-0123456789abcdef4
+  ---------------------
+
+  Name: example-prod-public-rt
+  Main: false
+
+  Associations
+
+    Scope   Association ID  Subnet                    Subnet Name             State
+    ------  --------------  ------------------------  ----------------------  ----------
+    subnet  -               subnet-0aaa111122223333a  example-prod-public-2a  associated
+    subnet  -               subnet-0bbb222233334444b  example-prod-public-2b  associated
+
+  Routes
+
+    Dest Type  Destination  Target Type       Target                 State   Origin
+    ---------  -----------  ----------------  ---------------------  ------  ------
+    IPv4 CIDR  10.0.0.0/16  local             local                  active  -
+    IPv4 CIDR  0.0.0.0/0    internet gateway  igw-0123456789abcdef1  active  -
+
+  rtb-0123456789abcdef5
+  ---------------------
+
+  Name: example-prod-private-rt
+  Main: false
+
+  Associations
+
+    Scope   Association ID  Subnet                    Subnet Name              State
+    ------  --------------  ------------------------  -----------------------  ----------
+    subnet  -               subnet-0ccc333344445555c  example-prod-private-2a  associated
+    subnet  -               subnet-0ddd444455556666d  example-prod-private-2b  associated
+
+  Routes
+
+    Dest Type  Destination  Target Type  Target                 State   Origin
+    ---------  -----------  -----------  ---------------------  ------  ------
+    IPv4 CIDR  10.0.0.0/16  local        local                  active  -
+    IPv4 CIDR  0.0.0.0/0    NAT gateway  nat-0123456789abcdef2  active  -
+
+
+GATEWAYS
+--------
+
+  Type      ID                     State      Subnet/Type               Details
+  --------  ---------------------  ---------  ------------------------  ----------------------------------
+  internet  igw-0123456789abcdef1  -          -                         vpc=vpc-0a1b2c3d4e5f6a7b8 attached
+  nat       nat-0123456789abcdef2  available  subnet-0aaa111122223333a  10.0.0.10/203.0.113.10
+
+
+VPC ENDPOINTS (1)
+-----------------
+
+  ID                      Type     State      Service                     Subnets  Route Tables  Security Groups  DNS
+  ----------------------  -------  ---------  --------------------------  -------  ------------  ---------------  -----
+  vpce-0123456789abcdef3  Gateway  Available  com.amazonaws.eu-west-2.s3  -        -             -                false
+
+
+NETWORK ACLS (0)
+----------------
+
+
+NETWORK INTERFACES (1)
+----------------------
+
+  ID                     Status  Type  Subnet                    Private IP  Public IP     Attachment  Groups                Description
+  ---------------------  ------  ----  ------------------------  ----------  ------------  ----------  --------------------  -----------
+  eni-0123456789abcdef7  in-use  -     subnet-0aaa111122223333a  10.0.0.42   203.0.113.42  -           sg-0123456789abcdef6  -
+
+
+INSTANCES (1)
+-------------
+
+  ID                   Name                State    Type       Subnet                    Private IP  Public IP
+  -------------------  ------------------  -------  ---------  ------------------------  ----------  ------------
+  i-0123456789abcdef8  example-prod-web-1  running  t4g.micro  subnet-0aaa111122223333a  10.0.0.42   203.0.113.42
+
+
+VPC CONNECTIVITY
+----------------
+```
+
+Real runs also colorize state/status values (green `available`/`running`, etc.) unless `-no-color` is set,
+`NO_COLOR` is in the environment, or the terminal reports `TERM=dumb`.
+
 ### Flags
 
 | Flag         | Description                                                          |
@@ -81,3 +205,8 @@ Resource lookups in `describeVPC` (subnets, route tables, gateways, security
 groups, etc.) run concurrently via `golang.org/x/sync/errgroup`, so the
 report's latency is roughly that of the single slowest AWS API call rather
 than the sum of all of them.
+
+## License
+
+This project is licensed under the GNU General Public License, version 3 or any later version
+(`GPL-3.0-or-later`). See [LICENSE](LICENSE).
