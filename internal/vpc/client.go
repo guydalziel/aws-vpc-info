@@ -1,6 +1,6 @@
 // Package vpc fetches an AWS VPC and everything attached to it, and builds
 // the Report domain model. It knows nothing about how that model is
-// rendered — see the report package for that.
+// rendered. See the report package for that.
 package vpc
 
 import (

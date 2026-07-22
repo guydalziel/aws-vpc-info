@@ -1,5 +1,5 @@
 // Package report renders a vpc.Report as human-readable, optionally
-// colorized text. It never calls AWS itself.
+// colourized text. It never calls AWS itself.
 package report
 
 import (
@@ -8,13 +8,13 @@ import (
 	"strings"
 )
 
-// Colorizer wraps text in ANSI color codes when enabled. The zero value is
-// disabled (colors off) — use NewColorizer to construct one explicitly.
+// Colorizer wraps text in ANSI colour codes when enabled. The zero value is
+// disabled (colours off); use NewColorizer to construct one explicitly.
 type Colorizer struct {
 	enabled bool
 }
 
-// NewColorizer returns a Colorizer that applies ANSI colors iff enabled.
+// NewColorizer returns a Colorizer that applies ANSI colours iff enabled.
 func NewColorizer(enabled bool) Colorizer {
 	return Colorizer{enabled: enabled}
 }

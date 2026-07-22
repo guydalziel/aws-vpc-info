@@ -11,7 +11,7 @@ import (
 
 // ResolveVPC returns the ID of the VPC identified by vpcID (used as-is once
 // confirmed to exist) or by vpcName (matched against a "Name" or "name" tag).
-// Exactly one of vpcID or vpcName must be non-empty — callers are expected to
+// Exactly one of vpcID or vpcName must be non-empty; callers are expected to
 // have already enforced that (see cmd/vpcinfo's Options.validate).
 func ResolveVPC(ctx context.Context, client *ec2.Client, vpcID, vpcName string) (string, error) {
 	if vpcID != "" {

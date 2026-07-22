@@ -47,7 +47,7 @@ The program only calls `ec2:Describe*` actions, so a profile with read-only EC2 
 | `-name`      | VPC `Name` tag to describe (alternative to `-vpc-id`)          |
 | `-list-vpcs` | List VPCs in the region instead of describing one              |
 | `-sections`  | Comma-separated list of report sections to print (see below)   |
-| `-no-color`  | Disable ANSI colors                                            |
+| `-no-color`  | Disable ANSI colours                                           |
 | `-timeout`   | Overall timeout for AWS API calls (default `2m`)               |
 
 #### Sections
@@ -86,7 +86,7 @@ Describe a VPC by ID or by its `Name` tag:
 
 ### Example output
 
-Default-section output (`-no-color`, for a clean copy-paste here) against a small two-AZ VPC — one public and
+Default-section output (`-no-color`, for a clean copy-paste here) against a small two-AZ VPC: one public and
 one private subnet per AZ, an internet gateway, a NAT gateway, an S3 gateway endpoint, one security group, and
 one instance. IDs and IPs below are fictional; the shape and formatting are real, produced by the tool's own
 report printer against this fixture.
@@ -205,7 +205,7 @@ VPC CONNECTIVITY
 ----------------
 ```
 
-Real runs also colorize state/status values (green `available`/`running`, etc.) unless `-no-color` is set,
+Real runs also colourize state/status values (green `available`/`running`, etc.) unless `-no-color` is set,
 `NO_COLOR` is in the environment, or the terminal reports `TERM=dumb`.
 
 ---
@@ -224,7 +224,7 @@ golangci-lint run ./...  # lint (includes gosec)
 
 ```
 cmd/vpcinfo/       Flag parsing and process wiring (main.go, cli.go)
-internal/vpc/      AWS calls and the vpc.Report domain model — no rendering
+internal/vpc/      AWS calls and the vpc.Report domain model: no rendering
 internal/report/   Everything about turning a vpc.Report into terminal output
 ```
 
